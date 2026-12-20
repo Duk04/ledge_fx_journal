@@ -6,6 +6,7 @@ import type { AttachmentKind, Direction, MarketSession, Prisma, TradeEntryMode }
 import { prisma } from "@/lib/db";
 import { computeAnyTrade, summarize, BREAKEVEN_EPSILON_STR } from "@/lib/metrics";
 import { groupByTradeDay } from "@/lib/metrics/trade-days";
+import { tradeDiscipline, type TradeDiscipline } from "@/lib/playbook-stats";
 import type { Summary } from "@/lib/metrics/types";
 import { toNum, toPlain } from "@/lib/decimal-bridge";
 import { instrumentSpec, toTradeRow, tradeInput } from "@/lib/trade-service";
@@ -167,6 +168,9 @@ export interface TradeListRow {
    * (components/trades/trade-shots.tsx). */
   attachments: TradeListAttachment[];
   notes: string | null;
+  /** The trade's strategy checklist as counts, for the discipline bar. Null
+   * when the trade has no strategy, or its strategy has no rules. */
+  discipline: TradeDiscipline | null;
 }
 
 export interface TradeListAttachment {
@@ -192,6 +196,10 @@ const LIST_INCLUDE = {
     select: { id: true, kind: true, storageKey: true, externalUrl: true, caption: true, mimeType: true },
     orderBy: { createdAt: "desc" },
   },
+  // Only ids: the list draws the bar, not the rules' text. Both ride on the
+  // caller's account-scoped `where`, so they need no scoping of their own.
+  playbook: { select: { rules: { select: { id: true } } } },
+  ruleChecks: { select: { ruleId: true, followed: true } },
 } satisfies Prisma.TradeInclude;
 
 type ListTradeRow = Prisma.TradeGetPayload<{ include: typeof LIST_INCLUDE }>;
@@ -223,6 +231,12 @@ function serializeListRow(trade: ListTradeRow): TradeListRow {
     tags: trade.tradeTags.map((tt) => tt.tag),
     attachments: trade.attachments,
     notes: trade.notes,
+    discipline: trade.playbook
+      ? tradeDiscipline(
+          trade.playbook.rules.map((r) => r.id),
+          trade.ruleChecks,
+        )
+      : null,
   };
 }
 

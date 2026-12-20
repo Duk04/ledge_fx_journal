@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { buildFormData, defaultFormValues } from "@/components/trades/trade-form-values";
+import { createPlaybook, setRuleCheck, setTradePlaybook } from "@/lib/actions/playbooks";
 import { createTrade } from "@/lib/actions/trades";
 import { signInAs } from "../../../test/db/auth";
 import { createAccount, createUser, ensureInstruments } from "../../../test/db/factories";
@@ -144,6 +145,23 @@ describe("listTradeDays", () => {
       ["200", 1, 0],
     ]);
     expect([totalDays, total]).toEqual([2, 3]);
+  });
+
+  it("carries each trade's checklist counts, and none for a trade without a strategy", async () => {
+    const { user, account } = await setup();
+    const pb = await createPlaybook({ name: "Breakout", rules: ["Trend agrees", "Retest", "Risk ≤ 1%"] });
+    if (!pb.ok) throw new Error(pb.formError);
+    const withStrategy = await trade(account.id, "2026-03-03T08:00:00.000Z", "2026-03-03T09:00:00.000Z");
+    const without = await trade(account.id, "2026-03-03T10:00:00.000Z", "2026-03-03T11:00:00.000Z");
+    await setTradePlaybook(account.id, withStrategy, pb.id);
+    const rules = await prisma.playbookRule.findMany({ where: { playbookId: pb.id }, orderBy: { sortOrder: "asc" } });
+    await setRuleCheck(account.id, withStrategy, rules[0].id, true);
+    await setRuleCheck(account.id, withStrategy, rules[1].id, false);
+
+    const { days } = await listTradeDays({ userId: user.id, accountId: account.id, timezone: "UTC" });
+    const byId = new Map(days[0].trades.map((t) => [t.id, t.discipline]));
+    expect(byId.get(withStrategy)).toEqual({ total: 3, followed: 1, broke: 1 });
+    expect(byId.get(without)).toBeNull();
   });
 
   it("pages by day, so a day is never split across two pages", async () => {
