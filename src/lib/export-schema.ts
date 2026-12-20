@@ -218,6 +218,9 @@ const playbookSchema = z.object({
   description: opt(z.string()),
   isArchived: z.boolean().default(false),
   rules: z.array(z.string()).default([]),
+  // Parallel to `rules`, added after v3 shipped: optional, so an older file
+  // restores with every rule at the default weight.
+  rulePoints: opt(z.array(z.number())),
 });
 
 const journalEntrySchema = z.object({

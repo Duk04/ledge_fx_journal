@@ -1,7 +1,6 @@
 /**
- * The Analytics discipline panel's "strategy rules followed" figure, over a
- * real account: it must pool answers across trades, and a trade whose
- * checklist was never ticked must not pull the rate down.
+ * The Analytics discipline panel's average discipline score, over a real
+ * account: a trade whose checklist was never ticked must not move it.
  */
 import { describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
@@ -34,13 +33,20 @@ async function trade(accountId: string, openedAt: string, closedAt: string) {
   return created.id;
 }
 
-describe("overview — discipline.rulesFollowedRate", () => {
-  it("pools answers across trades and ignores unticked checklists", async () => {
+describe("overview — discipline.avgScore", () => {
+  it("averages ticked trades' scores and ignores unticked checklists", async () => {
     await ensureInstruments("EURUSD");
     const user = await createUser();
     const account = await createAccount(user.id);
     signInAs(user.id);
-    const pb = await createPlaybook({ name: "Breakout", rules: ["Trend agrees", "Retest", "Risk ≤ 1%"] });
+    const pb = await createPlaybook({
+      name: "Breakout",
+      rules: [
+        { text: "Trend agrees", points: 20 },
+        { text: "Retest", points: 30 },
+        { text: "Risk ≤ 1%", points: 50 },
+      ],
+    });
     if (!pb.ok) throw new Error(pb.formError);
     const rules = await prisma.playbookRule.findMany({ where: { playbookId: pb.id }, orderBy: { sortOrder: "asc" } });
 
@@ -54,7 +60,8 @@ describe("overview — discipline.rulesFollowedRate", () => {
     await setRuleCheck(account.id, ticked, rules[2].id, false);
 
     const ov = await overview({ userId: user.id, accountId: account.id, from: null, to: null });
-    expect(ov.discipline.rulesFollowedRate).toBeCloseTo(2 / 3);
+    // Ticked: 20 and 30 followed, 50 broke → 50. Unticked: left out.
+    expect(ov.discipline.avgScore).toBe(50);
   });
 
   it("is null when no checklist was ticked", async () => {
@@ -65,6 +72,6 @@ describe("overview — discipline.rulesFollowedRate", () => {
     await trade(account.id, "2026-03-03T08:00:00.000Z", "2026-03-03T09:00:00.000Z");
 
     const ov = await overview({ userId: user.id, accountId: account.id, from: null, to: null });
-    expect(ov.discipline.rulesFollowedRate).toBeNull();
+    expect(ov.discipline.avgScore).toBeNull();
   });
 });

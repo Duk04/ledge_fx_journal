@@ -859,12 +859,16 @@
       "namePlaceholder": "London breakout",
       "description": "Description",
       "rules": "Rules",
-      "rulesPlaceholder": "H4 trend agrees with the entry\nRetest of the Asian range high\nRisk ≤ 1%",
-      "rulesHint": "One per line. Rewording a rule makes it a new rule; reordering keeps each rule’s history.",
+      "rulesHint": "One rule per row, with what breaking it costs (1–100 points). A trade starts at 100 and loses the points of every rule it broke. Rewording a rule makes it a new rule; changing its points or order keeps its history.",
       "cancel": "Cancel",
       "saving": "Saving…",
       "save": "Save",
-      "create": "Create"
+      "create": "Create",
+      "rule": "Rule {n}",
+      "rulePoints": "Points {n}",
+      "pointsHeader": "Points",
+      "addRule": "Add rule",
+      "removeRule": "Remove rule {n}"
     }
   },
   "simulate": {
@@ -1331,7 +1335,7 @@
     "discipline": {
       "empty": "No trades in this range to score discipline on.",
       "planFollowed": "Plan followed",
-      "rulesFollowed": "Strategy rules followed",
+      "avgScore": "Avg. discipline score",
       "notRecordedOnTrades": "not recorded on these trades",
       "noStopLoss": "No stop loss",
       "takenNaked": "{pct}% of trades taken naked",
@@ -1578,6 +1582,7 @@
     "maxChars": "Keep it under {max} characters.",
     "ruleTooLong": "Keep each rule under 300 characters.",
     "maxRules": "30 rules at most.",
+    "rulePoints": "Points are whole numbers from 1 to 100.",
     "zeroOrMore": "Must be zero or more.",
     "max100": "Must be 100 or less.",
     "labelRequired": "Label is required.",
@@ -2081,8 +2086,10 @@
     "settings": "Notification settings"
   },
   "discipline": {
-    "followed": "{followed}/{total} followed{broke, plural, =0 {} other { · # broke}}",
     "overall": "All strategies",
-    "noAnswers": "no answers yet"
+    "noAnswers": "no answers yet",
+    "score": "{score} pts{lost, plural, =0 {} other { · −# broke}}{unanswered, plural, =0 {} other { · # not checked}}",
+    "average": "Avg. {score} · {trades, plural, one {# trade} other {# trades}}",
+    "points": "{points} pts"
   }
 }

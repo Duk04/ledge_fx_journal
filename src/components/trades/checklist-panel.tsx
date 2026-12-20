@@ -55,7 +55,7 @@ export function ChecklistPanel({
 
   const d = playbook
     ? tradeDiscipline(
-        playbook.rules.map((r) => r.id),
+        playbook.rules,
         playbook.rules.flatMap((r) => (r.followed === null ? [] : [{ ruleId: r.id, followed: r.followed }])),
       )
     : null;
@@ -67,10 +67,10 @@ export function ChecklistPanel({
         actions={
           d ? (
             <DisciplineBar
-              filled={d.followed}
-              total={d.total}
+              filled={d.score}
+              total={100}
               tone={disciplineTone(d)}
-              text={tD("followed", { followed: String(d.followed), total: String(d.total), broke: d.broke })}
+              text={tD("score", { score: String(d.score), lost: d.lostPoints, unanswered: d.unanswered })}
             />
           ) : undefined
         }
@@ -111,8 +111,11 @@ export function ChecklistPanel({
 
         {playbook?.rules.map((rule) => (
           <div key={rule.id} className="flex items-center justify-between gap-3">
-            <span className="text-sm text-ink" id={`rule-${rule.id}`}>
-              {rule.text}
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="text-sm text-ink" id={`rule-${rule.id}`}>
+                {rule.text}
+              </span>
+              <span className="mono shrink-0 text-xs text-ink-3">{tD("points", { points: String(rule.points) })}</span>
             </span>
             <Segmented
               aria-labelledby={`rule-${rule.id}`}

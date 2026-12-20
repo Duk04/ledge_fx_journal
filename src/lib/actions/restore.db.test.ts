@@ -48,7 +48,13 @@ async function exportedUser() {
   const tag = await createTag({ name: "Breakout", kind: "SETUP", color: "#123456" });
   if (!tag.ok) throw new Error(tag.formError);
   const tagId = (await prisma.tag.findFirstOrThrow({ where: { userId: user.id, name: "Breakout" } })).id;
-  const pb = await createPlaybook({ name: "Range", rules: ["Trend agrees", "Risk ≤ 1%"] });
+  const pb = await createPlaybook({
+    name: "Range",
+    rules: [
+      { text: "Trend agrees", points: 30 },
+      { text: "Risk ≤ 1%", points: 70 },
+    ],
+  });
   if (!pb.ok) throw new Error(pb.formError);
 
   const win = await trade(account.id, {
@@ -249,6 +255,15 @@ describe("restoreFromExport", () => {
     const restored = await tradesByNote(b.id);
     const bTag = await prisma.tag.findFirstOrThrow({ where: { userId: b.id, name: "Breakout" } });
     const bPlaybook = await prisma.playbook.findFirstOrThrow({ where: { userId: b.id, name: "Range" } });
+    // Rule points travel with the backup, or every restored score would change.
+    expect(
+      (await prisma.playbookRule.findMany({ where: { playbookId: bPlaybook.id }, orderBy: { sortOrder: "asc" } })).map(
+        (r) => [r.text, r.points],
+      ),
+    ).toEqual([
+      ["Trend agrees", 30],
+      ["Risk ≤ 1%", 70],
+    ]);
     for (const note of ["win", "scaled", "open", "rwin"]) {
       const before = original.get(note)!;
       const after = restored.get(note)!;

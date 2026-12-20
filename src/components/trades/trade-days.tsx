@@ -76,13 +76,13 @@ export async function TradeDays({
                     entry kept the rules are read together. */}
                 {trade.discipline ? (
                   <DisciplineBar
-                    filled={trade.discipline.followed}
-                    total={trade.discipline.total}
+                    filled={trade.discipline.score}
+                    total={100}
                     tone={disciplineTone(trade.discipline)}
-                    text={tD("followed", {
-                      followed: String(trade.discipline.followed),
-                      total: String(trade.discipline.total),
-                      broke: trade.discipline.broke,
+                    text={tD("score", {
+                      score: String(trade.discipline.score),
+                      lost: trade.discipline.lostPoints,
+                      unanswered: trade.discipline.unanswered,
                     })}
                     className="w-24"
                   />

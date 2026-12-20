@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Archive, ArchiveRestore, Pencil, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Plus, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -16,9 +16,9 @@ import {
   EmptyState,
   Field,
   FieldError,
-  FieldHint,
   FieldLabel,
   Input,
+  NumberInput,
   Panel,
   PanelBody,
   PanelHeader,
@@ -31,7 +31,6 @@ import { DisciplineBar } from "@/components/discipline/discipline";
 import { cn } from "@/lib/cn";
 import { formatMoney, formatPercent, formatR } from "@/lib/metrics/formatters";
 import { createPlaybook, setPlaybookArchived, updatePlaybook } from "@/lib/actions/playbooks";
-import { pooledCompliance } from "@/lib/playbook-stats";
 import type { PlaybookView } from "@/lib/queries/playbooks";
 
 export function PlaybooksView({ playbooks, currency }: { playbooks: PlaybookView[]; currency: string }) {
@@ -66,47 +65,47 @@ export function PlaybooksView({ playbooks, currency }: { playbooks: PlaybookView
 }
 
 /**
- * One bar over every answer given on the active strategies' checklists.
- * Archived strategies are left out: they are the ones you stopped trading,
- * and keeping their history in the headline would hide how you are doing
- * now. Their trades still show their own bars in the trade list.
+ * The average discipline score over the active strategies' ticked trades,
+ * each trade counting once (not each strategy). Archived strategies are left
+ * out: they are the ones you stopped trading, and their history in the
+ * headline would hide how you are doing now. Their trades still show their
+ * own bars in the trade list.
  */
 function OverallDiscipline({ playbooks }: { playbooks: PlaybookView[] }) {
   const t = useTranslations("discipline");
-  const active = playbooks.filter((p) => !p.isArchived);
+  const active = playbooks.filter((p) => !p.isArchived && p.rules.length > 0);
   if (active.length === 0) return null;
+  const trades = active.reduce((acc, p) => acc + p.score.trades, 0);
+  const sum = active.reduce((acc, p) => acc + (p.score.average ?? 0) * p.score.trades, 0);
   return (
     <Panel>
       <PanelHeader title={t("overall")} />
       <PanelBody>
-        <ComplianceBar rules={active.flatMap((p) => p.rules)} className="w-48" />
+        <ScoreBar score={{ average: trades ? Math.round(sum / trades) : null, trades }} className="w-48" />
       </PanelBody>
     </Panel>
   );
 }
 
 /**
- * A strategy's (or several strategies') pooled compliance as a bar: of all
- * the answers given, how many were "followed".
+ * An average discipline score as a bar.
  *
- * Always the neutral tone. Over a whole history one broken answer is almost
- * certain, so the per-trade rule ("any broke → warn") would paint every
- * pooled bar amber forever, 199/200 included, and the colour would stop
- * saying anything. Here the length carries the level and the text says how
- * many answers were "broke"; the verdict colour belongs to single trades.
+ * Always the neutral tone. Over a whole history some broken rule is almost
+ * certain, so a verdict colour would paint every average amber for good and
+ * stop saying anything. The length carries the level; the verdict colour
+ * belongs to single trades.
  */
-function ComplianceBar({ rules, className }: { rules: PlaybookView["rules"]; className?: string }) {
+function ScoreBar({ score, className }: { score: PlaybookView["score"]; className?: string }) {
   const t = useTranslations("discipline");
-  const { answered, followed } = pooledCompliance(rules);
-  if (answered === 0) {
+  if (score.average === null) {
     return <DisciplineBar filled={0} total={0} tone="neutral" text={t("noAnswers")} className={className} />;
   }
   return (
     <DisciplineBar
-      filled={followed}
-      total={answered}
+      filled={score.average}
+      total={100}
       tone="neutral"
-      text={t("followed", { followed: String(followed), total: String(answered), broke: answered - followed })}
+      text={t("average", { score: String(score.average), trades: score.trades })}
       className={className}
     />
   );
@@ -122,6 +121,7 @@ function PlaybookCard({
   onEdit: () => void;
 }) {
   const t = useTranslations("playbooks.card");
+  const tD = useTranslations("discipline");
   const router = useRouter();
   const { toast } = useToast();
   const money = (n: number) => formatMoney(n, currency);
@@ -159,7 +159,7 @@ function PlaybookCard({
       />
       <div className="grid lg:grid-cols-2">
         <PanelBody className="flex flex-col gap-2">
-          {p.rules.length ? <ComplianceBar rules={p.rules} className="w-32" /> : null}
+          {p.rules.length ? <ScoreBar score={p.score} className="w-32" /> : null}
           {p.description ? <p className="text-sm text-ink-2">{p.description}</p> : null}
           {p.rules.length ? (
             <ol className="flex flex-col gap-1.5">
@@ -170,6 +170,7 @@ function PlaybookCard({
                     {rule.text}
                   </span>
                   <span className="mono shrink-0 text-xs text-ink-3">
+                    {tD("points", { points: String(rule.points) })} ·{" "}
                     {rule.answered ? `${rule.followed}/${rule.answered}` : "—"}
                   </span>
                 </li>
@@ -231,14 +232,26 @@ function PlaybookDialog({ playbook, onClose }: { playbook: PlaybookView | null; 
   const { toast } = useToast();
   const [name, setName] = React.useState(playbook?.name ?? "");
   const [description, setDescription] = React.useState(playbook?.description ?? "");
-  const [rules, setRules] = React.useState(playbook?.rules.map((r) => r.text).join("\n") ?? "");
+  // Points are kept as typed (a string) so an emptied field stays empty
+  // while editing; the action validates them as whole numbers 1–100.
+  const [rules, setRules] = React.useState<{ key: string; text: string; points: string }[]>(() =>
+    playbook?.rules.length
+      ? playbook.rules.map((r) => ({ key: r.id, text: r.text, points: String(r.points) }))
+      : [{ key: crypto.randomUUID(), text: "", points: "10" }],
+  );
+  const setRule = (key: string, patch: Partial<{ text: string; points: string }>) =>
+    setRules((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const [errors, setErrors] = React.useState<Record<string, string[]>>({});
   const [pending, setPending] = React.useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
-    const input = { name, description, rules: rules.split("\n") };
+    const input = {
+      name,
+      description,
+      rules: rules.filter((r) => r.text.trim()).map((r) => ({ text: r.text, points: Number(r.points) })),
+    };
     const res = playbook ? await updatePlaybook(playbook.id, input) : await createPlaybook(input);
     setPending(false);
     if (!res.ok) {
@@ -266,17 +279,52 @@ function PlaybookDialog({ playbook, onClose }: { playbook: PlaybookView | null; 
               <FieldLabel optional>{t("description")}</FieldLabel>
               <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
             </Field>
-            <Field>
-              <FieldLabel>{t("rules")}</FieldLabel>
-              <Textarea
-                rows={6}
-                value={rules}
-                onChange={(e) => setRules(e.target.value)}
-                placeholder={t("rulesPlaceholder")}
-              />
-              <FieldHint>{t("rulesHint")}</FieldHint>
-              <FieldError>{errors.rules?.[0]}</FieldError>
-            </Field>
+            <div role="group" aria-labelledby="playbook-rules-label" className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span id="playbook-rules-label" className="text-xs font-medium text-ink-2">
+                  {t("rules")}
+                </span>
+                <span className="mr-9 text-xs font-medium text-ink-2">{t("pointsHeader")}</span>
+              </div>
+              {rules.map((r, i) => (
+                <div key={r.key} className="flex items-center gap-2">
+                  <Input
+                    aria-label={t("rule", { n: String(i + 1) })}
+                    value={r.text}
+                    onChange={(e) => setRule(r.key, { text: e.target.value })}
+                    className="flex-1"
+                  />
+                  <NumberInput
+                    aria-label={t("rulePoints", { n: String(i + 1) })}
+                    inputMode="numeric"
+                    value={r.points}
+                    onChange={(e) => setRule(r.key, { points: e.target.value })}
+                    className="w-20"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t("removeRule", { n: String(i + 1) })}
+                    onClick={() => setRules((all) => all.filter((o) => o.key !== r.key))}
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </div>
+              ))}
+              <div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setRules((all) => [...all, { key: crypto.randomUUID(), text: "", points: "10" }])}
+                >
+                  <Plus aria-hidden /> {t("addRule")}
+                </Button>
+              </div>
+              <p className="text-xs text-ink-3">{t("rulesHint")}</p>
+              {errors.rules?.[0] ? <p className="text-xs text-loss">{errors.rules[0]}</p> : null}
+            </div>
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>

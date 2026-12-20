@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { toTradeRow } from "@/lib/trade-service";
-import { playbookStats } from "@/lib/playbook-stats";
+import { averageScore, playbookStats, tradeDiscipline } from "@/lib/playbook-stats";
 import { serializeSummary, type SerializedSummary } from "@/lib/queries/analytics/serialize";
 
 export interface PlaybookView {
@@ -9,11 +9,12 @@ export interface PlaybookView {
   name: string;
   description: string | null;
   isArchived: boolean;
-  rules: { id: string; text: string; answered: number; followed: number }[];
+  rules: { id: string; text: string; points: number; answered: number; followed: number }[];
   all: SerializedSummary;
   byTheBook: SerializedSummary;
   brokeARule: SerializedSummary;
-  compliance: number | null;
+  /** Average discipline score of the trades whose checklist was ticked. */
+  score: { average: number | null; trades: number };
 }
 
 /** Every playbook of the user, with stats over its trades in the given
@@ -44,13 +45,14 @@ export async function listPlaybooks(userId: string, accountId: string): Promise<
       rules: p.rules.map((r) => ({
         id: r.id,
         text: r.text,
+        points: r.points,
         answered: perRule.get(r.id)?.answered ?? 0,
         followed: perRule.get(r.id)?.followed ?? 0,
       })),
       all: serializeSummary(stats.all),
       byTheBook: serializeSummary(stats.byTheBook),
       brokeARule: serializeSummary(stats.brokeARule),
-      compliance: stats.compliance,
+      score: averageScore(p.trades.map((t) => tradeDiscipline(p.rules, t.ruleChecks))),
     };
   });
 }

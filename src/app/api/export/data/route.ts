@@ -183,6 +183,7 @@ export async function GET() {
       description: p.description,
       isArchived: p.isArchived,
       rules: p.rules.map((r) => r.text),
+      rulePoints: p.rules.map((r) => r.points),
     })),
     journalEntries: journalEntries.map((e) => ({
       date: e.entryDate.toISOString().slice(0, 10),

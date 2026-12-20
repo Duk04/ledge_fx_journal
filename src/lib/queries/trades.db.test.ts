@@ -147,9 +147,16 @@ describe("listTradeDays", () => {
     expect([totalDays, total]).toEqual([2, 3]);
   });
 
-  it("carries each trade's checklist counts, and none for a trade without a strategy", async () => {
+  it("carries each trade's discipline score, and none for a trade without a strategy", async () => {
     const { user, account } = await setup();
-    const pb = await createPlaybook({ name: "Breakout", rules: ["Trend agrees", "Retest", "Risk ≤ 1%"] });
+    const pb = await createPlaybook({
+      name: "Breakout",
+      rules: [
+        { text: "Trend agrees", points: 20 },
+        { text: "Retest", points: 30 },
+        { text: "Risk ≤ 1%", points: 50 },
+      ],
+    });
     if (!pb.ok) throw new Error(pb.formError);
     const withStrategy = await trade(account.id, "2026-03-03T08:00:00.000Z", "2026-03-03T09:00:00.000Z");
     const without = await trade(account.id, "2026-03-03T10:00:00.000Z", "2026-03-03T11:00:00.000Z");
@@ -160,7 +167,15 @@ describe("listTradeDays", () => {
 
     const { days } = await listTradeDays({ userId: user.id, accountId: account.id, timezone: "UTC" });
     const byId = new Map(days[0].trades.map((t) => [t.id, t.discipline]));
-    expect(byId.get(withStrategy)).toEqual({ total: 3, followed: 1, broke: 1 });
+    // 20 followed, 30 broke, 50 unanswered: 100 − 30.
+    expect(byId.get(withStrategy)).toEqual({
+      score: 70,
+      totalPoints: 100,
+      lostPoints: 30,
+      answered: 2,
+      broke: 1,
+      unanswered: 1,
+    });
     expect(byId.get(without)).toBeNull();
   });
 
