@@ -31,7 +31,7 @@ import { DisciplineBar } from "@/components/discipline/discipline";
 import { cn } from "@/lib/cn";
 import { formatMoney, formatPercent, formatR } from "@/lib/metrics/formatters";
 import { createPlaybook, setPlaybookArchived, updatePlaybook } from "@/lib/actions/playbooks";
-import { disciplineTone, pooledCompliance } from "@/lib/playbook-stats";
+import { pooledCompliance } from "@/lib/playbook-stats";
 import type { PlaybookView } from "@/lib/queries/playbooks";
 
 export function PlaybooksView({ playbooks, currency }: { playbooks: PlaybookView[]; currency: string }) {
@@ -85,8 +85,16 @@ function OverallDiscipline({ playbooks }: { playbooks: PlaybookView[] }) {
   );
 }
 
-/** A strategy's (or several strategies') pooled compliance as a bar: of all
- * the answers given, how many were "followed". */
+/**
+ * A strategy's (or several strategies') pooled compliance as a bar: of all
+ * the answers given, how many were "followed".
+ *
+ * Always the neutral tone. Over a whole history one broken answer is almost
+ * certain, so the per-trade rule ("any broke → warn") would paint every
+ * pooled bar amber forever, 199/200 included, and the colour would stop
+ * saying anything. Here the length carries the level and the text says how
+ * many answers were "broke"; the verdict colour belongs to single trades.
+ */
 function ComplianceBar({ rules, className }: { rules: PlaybookView["rules"]; className?: string }) {
   const t = useTranslations("discipline");
   const { answered, followed } = pooledCompliance(rules);
@@ -97,8 +105,8 @@ function ComplianceBar({ rules, className }: { rules: PlaybookView["rules"]; cla
     <DisciplineBar
       filled={followed}
       total={answered}
-      tone={disciplineTone({ total: answered, followed, broke: answered - followed })}
-      text={t("followed", { followed: String(followed), total: String(answered) })}
+      tone="neutral"
+      text={t("followed", { followed: String(followed), total: String(answered), broke: answered - followed })}
       className={className}
     />
   );

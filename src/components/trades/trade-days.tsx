@@ -72,8 +72,8 @@ export async function TradeDays({
                   </div>
                 </div>
 
-                {/* Beside the screenshot, so the chart and whether the entry
-                    kept the rules are read together. */}
+                {/* Just above the screenshot, so the chart and whether the
+                    entry kept the rules are read together. */}
                 {trade.discipline ? (
                   <DisciplineBar
                     filled={trade.discipline.followed}
@@ -82,6 +82,7 @@ export async function TradeDays({
                     text={tD("followed", {
                       followed: String(trade.discipline.followed),
                       total: String(trade.discipline.total),
+                      broke: trade.discipline.broke,
                     })}
                     className="w-24"
                   />

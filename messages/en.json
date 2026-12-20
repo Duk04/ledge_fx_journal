@@ -2081,7 +2081,7 @@
     "settings": "Notification settings"
   },
   "discipline": {
-    "followed": "{followed}/{total} followed",
+    "followed": "{followed}/{total} followed{broke, plural, =0 {} other { · # broke}}",
     "overall": "All strategies",
     "noAnswers": "no answers yet"
   }

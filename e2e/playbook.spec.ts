@@ -28,6 +28,11 @@ test("write a strategy, take a trade as it, check its rules, see it on a chart",
   await page.getByRole("button", { name: /Log trade/ }).click();
   await expect(page).toHaveURL(/\/trades\/(?!new$)[^/]+$/);
 
+  // A broken rule is named in the text, not only by the bar's colour —
+  // "1/2 followed" alone would read the same with the other rule unanswered.
+  await page.getByRole("radiogroup", { name: "H4 trend agrees" }).getByRole("radio", { name: "Broke" }).click();
+  await expect(page.getByText("0/2 followed · 1 broke")).toBeVisible();
+
   for (const rule of ["H4 trend agrees", "Retest of Asian high"]) {
     await page.getByRole("radiogroup", { name: rule }).getByRole("radio", { name: "Followed" }).click();
     await expect(page.getByRole("radiogroup", { name: rule }).getByRole("radio", { name: "Followed" })).toHaveAttribute(

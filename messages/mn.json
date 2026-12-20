@@ -2081,7 +2081,7 @@
     "settings": "Мэдэгдлийн тохиргоо"
   },
   "discipline": {
-    "followed": "{followed}/{total} баримталсан",
+    "followed": "{followed}/{total} баримталсан{broke, plural, =0 {} other { · # зөрчсөн}}",
     "overall": "Бүх стратеги",
     "noAnswers": "хариулт алга"
   }

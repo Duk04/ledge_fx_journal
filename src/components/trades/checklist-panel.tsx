@@ -70,7 +70,7 @@ export function ChecklistPanel({
               filled={d.followed}
               total={d.total}
               tone={disciplineTone(d)}
-              text={tD("followed", { followed: String(d.followed), total: String(d.total) })}
+              text={tD("followed", { followed: String(d.followed), total: String(d.total), broke: d.broke })}
             />
           ) : undefined
         }
