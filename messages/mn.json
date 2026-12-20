@@ -470,9 +470,6 @@
       },
       "checklist": {
         "title": "Playbook",
-        "rulesBroken": "{count} дүрэм зөрчсөн",
-        "byTheBook": "дүрмийн дагуу",
-        "answered": "{total}-аас {answered} хариулсан",
         "noPlaybooks": "Playbook алга байна. Арилжааг дүрмүүдтэй нь тулгахын тулд <link>нэгийг бичээрэй</link>.",
         "selectLabel": "Playbook",
         "none": "Playbook-гүй",
@@ -2083,5 +2080,8 @@
     "invalidTitle": "Линк ажилласангүй",
     "invalidBody": "Бүрэн хуулагдаагүй байж магадгүй. Оронд нь мэдэгдлийн тохиргооноосоо имэйлийг унтрааж болно.",
     "settings": "Мэдэгдлийн тохиргоо"
+  },
+  "discipline": {
+    "followed": "{followed}/{total} баримталсан"
   }
 }

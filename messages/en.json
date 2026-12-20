@@ -470,9 +470,6 @@
       },
       "checklist": {
         "title": "Playbook",
-        "rulesBroken": "{count} rule(s) broken",
-        "byTheBook": "by the book",
-        "answered": "{answered} of {total} answered",
         "noPlaybooks": "No playbooks yet. <link>Write one</link> to check trades against its rules.",
         "selectLabel": "Playbook",
         "none": "No playbook",
@@ -2083,5 +2080,8 @@
     "invalidTitle": "That link didn't work",
     "invalidBody": "It may have been copied incompletely. You can switch emails off in your notification settings instead.",
     "settings": "Notification settings"
+  },
+  "discipline": {
+    "followed": "{followed}/{total} followed"
   }
 }

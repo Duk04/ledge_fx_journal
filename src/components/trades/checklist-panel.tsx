@@ -17,14 +17,17 @@ import {
   SelectValue,
   useToast,
 } from "@/components/ui";
+import { DisciplineBar } from "@/components/discipline/discipline";
 import { setRuleCheck, setTradePlaybook } from "@/lib/actions/playbooks";
+import { disciplineTone, tradeDiscipline } from "@/lib/playbook-stats";
 import type { TradeDetail } from "@/lib/queries/trades";
 
 const NONE = "__none__";
 
 /**
  * Which setup this trade was, and whether it followed that setup's rules.
- * Unanswered is its own state — "didn't record" is not "didn't follow".
+ * Unanswered is its own state — "didn't record" is not "didn't follow" — and
+ * the header's discipline bar shows it as empty track, not as broken.
  */
 export function ChecklistPanel({
   accountId,
@@ -38,6 +41,7 @@ export function ChecklistPanel({
   options: { id: string; name: string }[];
 }) {
   const t = useTranslations("trades.detail.checklist");
+  const tD = useTranslations("discipline");
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = React.useTransition();
@@ -49,21 +53,26 @@ export function ChecklistPanel({
       else router.refresh();
     });
 
-  const answered = playbook?.rules.filter((r) => r.followed !== null).length ?? 0;
-  const broken = playbook?.rules.filter((r) => r.followed === false).length ?? 0;
+  const d = playbook
+    ? tradeDiscipline(
+        playbook.rules.map((r) => r.id),
+        playbook.rules.flatMap((r) => (r.followed === null ? [] : [{ ruleId: r.id, followed: r.followed }])),
+      )
+    : null;
 
   return (
     <Panel>
       <PanelHeader
         title={t("title")}
-        caption={
-          playbook && playbook.rules.length
-            ? broken
-              ? t("rulesBroken", { count: String(broken) })
-              : answered === playbook.rules.length
-                ? t("byTheBook")
-                : t("answered", { answered: String(answered), total: String(playbook.rules.length) })
-            : undefined
+        actions={
+          d ? (
+            <DisciplineBar
+              filled={d.followed}
+              total={d.total}
+              tone={disciplineTone(d)}
+              text={tD("followed", { followed: String(d.followed), total: String(d.total) })}
+            />
+          ) : undefined
         }
       />
       <PanelBody className="flex flex-col gap-3">
