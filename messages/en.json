@@ -1331,6 +1331,7 @@
     "discipline": {
       "empty": "No trades in this range to score discipline on.",
       "planFollowed": "Plan followed",
+      "rulesFollowed": "Strategy rules followed",
       "notRecordedOnTrades": "not recorded on these trades",
       "noStopLoss": "No stop loss",
       "takenNaked": "{pct}% of trades taken naked",

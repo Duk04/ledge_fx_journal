@@ -7,6 +7,7 @@ import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import type { Decimal } from "decimal.js";
 import { computePropStatus, hasPropRules, type PropRules } from "@/lib/prop";
+import { pooledCompliance, tradeDiscipline } from "@/lib/playbook-stats";
 import { summarize, equityCurve, drawdownSeries, maxDrawdown, dailyPnl, ZERO } from "@/lib/metrics";
 import type { BalanceEvent, TradeRow } from "@/lib/metrics/types";
 
@@ -109,6 +110,9 @@ export interface OverviewData {
   discipline: {
     tradeCount: number;
     planFollowedRate: number | null;
+    /** Followed answers / all answers on these trades' strategy checklists
+     * (docs/PLAYBOOKS.md); null when none was ticked. */
+    rulesFollowedRate: number | null;
     noStopCount: number;
     noStopRate: number | null;
     avgEmotion: number | null;
@@ -253,6 +257,19 @@ export async function overview(ctx: AnalyticsCtx): Promise<OverviewData> {
   const planFollowedRate = withPlanRecorded.length
     ? withPlanRecorded.filter((t) => t.followedPlan === true).length / withPlanRecorded.length
     : null;
+  // Pooled over answers, not averaged per trade: a three-rule checklist is
+  // three answers. Unticked checklists add nothing rather than counting as 0%.
+  const rulesFollowedRate = pooledCompliance(
+    planRows.flatMap((t) => {
+      const d = t.playbook
+        ? tradeDiscipline(
+            t.playbook.rules.map((r) => r.id),
+            t.ruleChecks,
+          )
+        : null;
+      return d ? [{ answered: d.followed + d.broke, followed: d.followed }] : [];
+    }),
+  ).rate;
   const noStopCount = planRows.filter((t) => !hasDefinedRisk(t)).length;
   const noStopRate = planRows.length ? noStopCount / planRows.length : null;
   const withEmotion = planRows.filter((t) => t.emotion !== null);
@@ -301,6 +318,7 @@ export async function overview(ctx: AnalyticsCtx): Promise<OverviewData> {
     discipline: {
       tradeCount: planRows.length,
       planFollowedRate,
+      rulesFollowedRate,
       noStopCount,
       noStopRate,
       avgEmotion,

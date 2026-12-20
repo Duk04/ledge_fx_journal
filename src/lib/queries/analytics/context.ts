@@ -89,6 +89,10 @@ export const fetchAccountData = cache(async (userId: string, accountId: string) 
         maePrice: true,
         mfePrice: true,
         tradeTags: { select: { tag: { select: { id: true, name: true, kind: true } } } },
+        // For the discipline panel's "strategy rules followed": rule ids
+        // only, the panel counts answers and never shows the rules' text.
+        playbook: { select: { rules: { select: { id: true } } } },
+        ruleChecks: { select: { ruleId: true, followed: true } },
       },
       orderBy: { openedAt: "asc" },
     }),

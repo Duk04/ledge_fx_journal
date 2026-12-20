@@ -12,7 +12,7 @@ import type { OverviewData } from "@/lib/queries/analytics";
  */
 export function DisciplinePanel({ discipline }: { discipline: OverviewData["discipline"] }) {
   const t = useTranslations("dashboard.discipline");
-  const { tradeCount, planFollowedRate, noStopCount, noStopRate, avgEmotion } = discipline;
+  const { tradeCount, planFollowedRate, rulesFollowedRate, noStopCount, noStopRate, avgEmotion } = discipline;
 
   if (tradeCount === 0) {
     return <p className="px-3 py-4 text-xs text-ink-3">{t("empty")}</p>;
@@ -24,6 +24,11 @@ export function DisciplinePanel({ discipline }: { discipline: OverviewData["disc
         label={t("planFollowed")}
         value={planFollowedRate === null ? "—" : <Percent value={planFollowedRate} />}
         hint={planFollowedRate === null ? t("notRecordedOnTrades") : undefined}
+      />
+      <Row
+        label={t("rulesFollowed")}
+        value={rulesFollowedRate === null ? "—" : <Percent value={rulesFollowedRate} />}
+        hint={rulesFollowedRate === null ? t("notRecordedOnTrades") : undefined}
       />
       <Row
         label={t("noStopLoss")}

@@ -1331,6 +1331,7 @@
     "discipline": {
       "empty": "Энэ хугацаанд сахилга батыг үнэлэх арилжаа алга.",
       "planFollowed": "Төлөвлөгөө баримталсан",
+      "rulesFollowed": "Стратегийн дүрэм баримталсан",
       "notRecordedOnTrades": "эдгээр арилжаанд бүртгэгдээгүй",
       "noStopLoss": "Stop loss-гүй",
       "takenNaked": "арилжааны {pct}% нь stop loss-гүй",
