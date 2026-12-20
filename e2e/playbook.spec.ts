@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { insertCandles, register } from "./helpers";
 
-test("write a playbook, take a trade as it, check its rules, see it on a chart", async ({ page }) => {
+test("write a strategy, take a trade as it, check its rules, see it on a chart", async ({ page }) => {
   await register(page);
 
   await page.goto("/playbooks");
-  await page.getByRole("button", { name: "New playbook" }).click();
+  await page.getByRole("button", { name: "New strategy" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("London breakout");
   await dialog.getByLabel("Rules").fill("H4 trend agrees\nRetest of Asian high");
@@ -15,9 +15,9 @@ test("write a playbook, take a trade as it, check its rules, see it on a chart",
   await page.goto("/trades/new");
   await page.getByLabel("Symbol").click();
   await page.getByRole("option", { name: /^EURUSD/ }).click();
-  // The playbook picker is one of the optional fields under "Details".
+  // The strategy picker is one of the optional fields under "Details".
   await page.getByRole("button", { name: /^Details/ }).click();
-  await page.getByLabel("Playbook").click();
+  await page.getByLabel("Strategy").click();
   await page.getByRole("option", { name: "London breakout" }).click();
   await page.getByLabel("Risk amount").fill("100");
   await page.getByLabel("Planned R:R").fill("2");
@@ -35,10 +35,13 @@ test("write a playbook, take a trade as it, check its rules, see it on a chart",
       "on",
     );
   }
-  await expect(page.getByText("by the book")).toBeVisible();
+  // The checklist's discipline bar counts both rules followed.
+  await expect(page.getByText("2/2 followed")).toBeVisible();
 
+  // The Discipline page: once overall, once on the strategy's card.
   await page.goto("/playbooks");
-  await expect(page.getByText("100.0% of rules followed")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All strategies" })).toBeVisible();
+  await expect(page.getByText("2/2 followed")).toHaveCount(2);
 
   // Candles around the trade (opened 09:00Z, closed 11:00Z) -> a chart appears.
   await insertCandles("EURUSD", "M5", "2026-03-04T06:00:00Z", 100, 5);
