@@ -626,7 +626,7 @@ model Playbook {
   @@map("playbooks")
 }
 
-/// One rule of a playbook ("H4 trend agrees", "risk ≤ 1%"). Editing a
+/// One rule of a playbook ("H4 trend agrees", "risk ≤ 1%"), with its points. Editing a
 /// playbook's rules keeps the ids of rules whose text is unchanged, so past
 /// checklists stay attached to them.
 model PlaybookRule {
@@ -634,6 +634,10 @@ model PlaybookRule {
   playbookId String @map("playbook_id")
   text       String
   sortOrder  Int    @default(0) @map("sort_order")
+  /// What breaking this rule costs a trade's discipline score, 1–100
+  /// (lib/playbook-stats.ts, `tradeDiscipline`). Not part of the rule's
+  /// identity: re-weighing keeps its id and its answers.
+  points     Int    @default(10)
 
   playbook Playbook         @relation(fields: [playbookId], references: [id], onDelete: Cascade)
   checks   TradeRuleCheck[]

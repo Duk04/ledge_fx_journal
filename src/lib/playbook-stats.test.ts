@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { Decimal } from "decimal.js";
-import { diffRules, playbookStats, type PlaybookTrade } from "./playbook-stats";
+import {
+  diffRules,
+  averageScore,
+  disciplineTone,
+  playbookStats,
+  tradeDiscipline,
+  type PlaybookTrade,
+} from "./playbook-stats";
 
 const row = (pnl: number) => ({
   netPnl: new Decimal(pnl),
@@ -72,13 +79,86 @@ describe("diffRules", () => {
         { id: "2", text: "Risk ≤ 1%" },
         { id: "3", text: "No news" },
       ],
-      ["Risk ≤ 1%", "  Trend agrees ", "Clean retest", ""],
+      [
+        { text: "Risk ≤ 1%", points: 10 },
+        { text: "  Trend agrees ", points: 10 },
+        { text: "Clean retest", points: 10 },
+        { text: "", points: 10 },
+      ],
     );
     expect(d.keep).toEqual([
-      { id: "2", sortOrder: 0 },
-      { id: "1", sortOrder: 1 },
+      { id: "2", sortOrder: 0, points: 10 },
+      { id: "1", sortOrder: 1, points: 10 },
     ]);
-    expect(d.create).toEqual([{ text: "Clean retest", sortOrder: 2 }]);
+    expect(d.create).toEqual([{ text: "Clean retest", points: 10, sortOrder: 2 }]);
     expect(d.remove).toEqual(["3"]);
+  });
+
+  it("keeps a rule's id when only its points change, and carries the new points", () => {
+    const d = diffRules([{ id: "1", text: "Fibo drawn" }], [{ text: "Fibo drawn", points: 30 }]);
+    expect(d).toEqual({ keep: [{ id: "1", sortOrder: 0, points: 30 }], create: [], remove: [] });
+  });
+});
+
+describe("discipline score", () => {
+  const rules = [
+    { id: "h1", points: 20 },
+    { id: "fibo", points: 30 },
+    { id: "calm", points: 50 },
+  ];
+  const check = (ruleId: string, followed: boolean) => ({ ruleId, followed });
+
+  it("deducts the points of broken rules from 100; unanswered deducts nothing", () => {
+    expect(tradeDiscipline(rules, [check("h1", true), check("fibo", false)])).toEqual({
+      score: 70,
+      totalPoints: 100,
+      lostPoints: 30,
+      answered: 2,
+      broke: 1,
+      unanswered: 1,
+    });
+  });
+
+  it("weighs a heavy broken rule more than light followed ones", () => {
+    expect(tradeDiscipline(rules, [check("h1", true), check("fibo", true), check("calm", false)])?.score).toBe(50);
+  });
+
+  it("ignores checks for rules the strategy no longer has", () => {
+    expect(tradeDiscipline([{ id: "h1", points: 20 }], [check("h1", true), check("gone", false)])).toEqual({
+      score: 100,
+      totalPoints: 20,
+      lostPoints: 0,
+      answered: 1,
+      broke: 0,
+      unanswered: 0,
+    });
+  });
+
+  it("returns null for a strategy with no rules", () => {
+    expect(tradeDiscipline([], [])).toBeNull();
+  });
+
+  it("tones: all followed profit, untouched neutral, broken warn, below 50 loss", () => {
+    const d = (score: number, broke: number, unanswered: number) => ({
+      score,
+      totalPoints: 100,
+      lostPoints: 100 - score,
+      answered: 3 - unanswered,
+      broke,
+      unanswered,
+    });
+    expect(disciplineTone(d(100, 0, 0))).toBe("profit");
+    expect(disciplineTone(d(100, 0, 1))).toBe("neutral");
+    expect(disciplineTone(d(70, 1, 0))).toBe("warn");
+    expect(disciplineTone(d(50, 1, 0))).toBe("warn");
+    expect(disciplineTone(d(40, 2, 0))).toBe("loss");
+  });
+
+  it("averages only trades with at least one answer", () => {
+    const a = tradeDiscipline(rules, [check("fibo", false)]); // 70
+    const b = tradeDiscipline(rules, [check("h1", false)]); // 80
+    const untouched = tradeDiscipline(rules, []);
+    expect(averageScore([a, b, untouched, null])).toEqual({ average: 75, trades: 2 });
+    expect(averageScore([])).toEqual({ average: null, trades: 0 });
   });
 });

@@ -5,14 +5,14 @@ import { Percent } from "@/components/ui";
 import type { OverviewData } from "@/lib/queries/analytics";
 
 /**
- * Habits, not P&L — the three numbers a trader is most tempted to look
- * away from. "Trades without a stop loss" in particular is surfaced as a
+ * Habits, not P&L — the numbers a trader is most tempted to look away
+ * from. "Trades without a stop loss" in particular is surfaced as a
  * plain count (not buried as a footnote), because it's a genuine risk-of-
  * ruin signal that a win-rate/profit-factor summary would never show.
  */
 export function DisciplinePanel({ discipline }: { discipline: OverviewData["discipline"] }) {
   const t = useTranslations("dashboard.discipline");
-  const { tradeCount, planFollowedRate, noStopCount, noStopRate, avgEmotion } = discipline;
+  const { tradeCount, planFollowedRate, avgScore, noStopCount, noStopRate, avgEmotion } = discipline;
 
   if (tradeCount === 0) {
     return <p className="px-3 py-4 text-xs text-ink-3">{t("empty")}</p>;
@@ -24,6 +24,11 @@ export function DisciplinePanel({ discipline }: { discipline: OverviewData["disc
         label={t("planFollowed")}
         value={planFollowedRate === null ? "—" : <Percent value={planFollowedRate} />}
         hint={planFollowedRate === null ? t("notRecordedOnTrades") : undefined}
+      />
+      <Row
+        label={t("avgScore")}
+        value={avgScore === null ? "—" : `${avgScore} / 100`}
+        hint={avgScore === null ? t("notRecordedOnTrades") : undefined}
       />
       <Row
         label={t("noStopLoss")}

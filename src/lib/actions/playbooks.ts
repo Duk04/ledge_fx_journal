@@ -28,7 +28,15 @@ const playbookSchema = z.object({
     (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
     z.string().trim().max(2000).optional(),
   ),
-  rules: z.array(z.string().max(300, vmsg("ruleTooLong"))).max(30, vmsg("maxRules")),
+  rules: z
+    .array(
+      z.object({
+        text: z.string().max(300, vmsg("ruleTooLong")),
+        // Whole points, so a score never shows a fraction nobody entered.
+        points: z.number().int(vmsg("rulePoints")).min(1, vmsg("rulePoints")).max(100, vmsg("rulePoints")),
+      }),
+    )
+    .max(30, vmsg("maxRules")),
 });
 
 export type PlaybookInput = z.input<typeof playbookSchema>;
@@ -53,7 +61,11 @@ export async function createPlaybook(input: PlaybookInput): Promise<ActionResult
         name: parsed.data.name,
         description: parsed.data.description ?? null,
         rules: {
-          create: diffRules([], parsed.data.rules).create.map((r) => ({ text: r.text, sortOrder: r.sortOrder })),
+          create: diffRules([], parsed.data.rules).create.map((r) => ({
+            text: r.text,
+            points: r.points,
+            sortOrder: r.sortOrder,
+          })),
         },
       },
     });
@@ -80,7 +92,9 @@ export async function updatePlaybook(id: string, input: PlaybookInput): Promise<
         data: { name: parsed.data.name, description: parsed.data.description ?? null },
       }),
       prisma.playbookRule.deleteMany({ where: { playbookId: id, id: { in: diff.remove } } }),
-      ...diff.keep.map((k) => prisma.playbookRule.update({ where: { id: k.id }, data: { sortOrder: k.sortOrder } })),
+      ...diff.keep.map((k) =>
+        prisma.playbookRule.update({ where: { id: k.id }, data: { sortOrder: k.sortOrder, points: k.points } }),
+      ),
       prisma.playbookRule.createMany({ data: diff.create.map((c) => ({ ...c, playbookId: id })) }),
     ]);
   } catch (err) {
@@ -95,6 +109,20 @@ export async function setPlaybookArchived(id: string, archived: boolean): Promis
   const user = await requireUser();
   const updated = await prisma.playbook.updateMany({ where: { id, userId: user.id }, data: { isArchived: archived } });
   if (updated.count === 0) return failT("playbookNotFound");
+  revalidate();
+  return ok();
+}
+
+/**
+ * Delete a strategy for good. Its rules go with it and, through the
+ * cascade, every trade's answers to them; the trades themselves stay, with
+ * no strategy (Trade.playbookId is SET NULL). Archive is the undoable
+ * option, so the UI asks before calling this.
+ */
+export async function deletePlaybook(id: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const deleted = await prisma.playbook.deleteMany({ where: { id, userId: user.id } });
+  if (deleted.count === 0) return failT("playbookNotFound");
   revalidate();
   return ok();
 }

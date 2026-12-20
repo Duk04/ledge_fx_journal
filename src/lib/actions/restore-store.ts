@@ -289,7 +289,13 @@ export async function restoreInto(
   for (const a of accounts)
     for (const t of a.trades)
       if (t.playbook && !filePlaybooks.has(t.playbook))
-        filePlaybooks.set(t.playbook, { name: t.playbook, description: null, isArchived: false, rules: [] });
+        filePlaybooks.set(t.playbook, {
+          name: t.playbook,
+          description: null,
+          isArchived: false,
+          rules: [],
+          rulePoints: null,
+        });
 
   const existingPlaybooks = new Set(
     (await tx.playbook.findMany({ where: { userId }, select: { name: true } })).map((p) => p.name),
@@ -308,7 +314,10 @@ export async function restoreInto(
   });
   await tx.playbookRule.createMany({
     data: newPlaybooks.flatMap((p) =>
-      [...new Set(p.rules)].map((text, sortOrder) => ({ playbookId: p.id, text, sortOrder })),
+      p.rules
+        .map((text, i) => ({ text, points: rulePoints(p.rulePoints?.[i]) }))
+        .filter((r, i, all) => all.findIndex((o) => o.text === r.text) === i)
+        .map((r, sortOrder) => ({ playbookId: p.id, ...r, sortOrder })),
     ),
   });
   const playbookRows = await tx.playbook.findMany({
@@ -583,4 +592,12 @@ export async function restoreInto(
   skipped.symbolAliases = file.symbolAliases.length - aliasesCreated.count;
 
   return summary;
+}
+
+/** A rule's points from a backup file: the column's default when the file
+ * predates points, and clamped to what the strategy dialog accepts, so a
+ * hand-edited file cannot store a weight the app would refuse. */
+function rulePoints(n: number | undefined): number {
+  if (n === undefined || !Number.isFinite(n)) return 10;
+  return Math.min(100, Math.max(1, Math.round(n)));
 }

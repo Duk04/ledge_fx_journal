@@ -144,8 +144,8 @@ bar at the bottom" (a big win) from "big bar at the top" (a big loss).
   spelling `src/lib/metrics/session.ts` and every TypeScript reader use.
   (This used to be a live mismatch that `badge.tsx` defended against; the
   `@map` settled it.)
-- **Discipline panel scope.** `discipline` (plan-followed rate, no-stop-loss
-  count, average emotion) is computed over the *activity* window like the
+- **Discipline panel scope.** `discipline` (plan-followed rate, average
+  discipline score, no-stop-loss count, average emotion) is computed over the *activity* window like the
   main summary, so it moves with the range picker — unlike the open
   positions / today-week-month panels next to it on the page, which are
   deliberately range-independent (see above).

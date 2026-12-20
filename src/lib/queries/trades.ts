@@ -6,6 +6,7 @@ import type { AttachmentKind, Direction, MarketSession, Prisma, TradeEntryMode }
 import { prisma } from "@/lib/db";
 import { computeAnyTrade, summarize, BREAKEVEN_EPSILON_STR } from "@/lib/metrics";
 import { groupByTradeDay } from "@/lib/metrics/trade-days";
+import { tradeDiscipline, type TradeDiscipline } from "@/lib/playbook-stats";
 import type { Summary } from "@/lib/metrics/types";
 import { toNum, toPlain } from "@/lib/decimal-bridge";
 import { instrumentSpec, toTradeRow, tradeInput } from "@/lib/trade-service";
@@ -167,6 +168,9 @@ export interface TradeListRow {
    * (components/trades/trade-shots.tsx). */
   attachments: TradeListAttachment[];
   notes: string | null;
+  /** The trade's discipline score (lib/playbook-stats.ts). Null when the
+   * trade has no strategy, or its strategy has no rules. */
+  discipline: TradeDiscipline | null;
 }
 
 export interface TradeListAttachment {
@@ -192,6 +196,10 @@ const LIST_INCLUDE = {
     select: { id: true, kind: true, storageKey: true, externalUrl: true, caption: true, mimeType: true },
     orderBy: { createdAt: "desc" },
   },
+  // Ids and points only: the list draws the score, not the rules' text. Both
+  // ride on the caller's account-scoped `where`, so need no scoping of their own.
+  playbook: { select: { rules: { select: { id: true, points: true } } } },
+  ruleChecks: { select: { ruleId: true, followed: true } },
 } satisfies Prisma.TradeInclude;
 
 type ListTradeRow = Prisma.TradeGetPayload<{ include: typeof LIST_INCLUDE }>;
@@ -223,6 +231,7 @@ function serializeListRow(trade: ListTradeRow): TradeListRow {
     tags: trade.tradeTags.map((tt) => tt.tag),
     attachments: trade.attachments,
     notes: trade.notes,
+    discipline: trade.playbook ? tradeDiscipline(trade.playbook.rules, trade.ruleChecks) : null,
   };
 }
 
@@ -397,7 +406,11 @@ export interface TradeDetail {
   maeR: number | null;
   mfeR: number | null;
   executions: TradeExecution[];
-  playbook: { id: string; name: string; rules: { id: string; text: string; followed: boolean | null }[] } | null;
+  playbook: {
+    id: string;
+    name: string;
+    rules: { id: string; text: string; points: number; followed: boolean | null }[];
+  } | null;
   /** Lots still open: total entered minus total exited. */
   openLots: string;
   /** The fills outgrew the plain form — scaled in or partly closed — so
@@ -521,6 +534,7 @@ export async function getTrade(userId: string, id: string): Promise<TradeDetail 
           rules: trade.playbook.rules.map((r) => ({
             id: r.id,
             text: r.text,
+            points: r.points,
             followed: trade.ruleChecks.find((c) => c.ruleId === r.id)?.followed ?? null,
           })),
         }

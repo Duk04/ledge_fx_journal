@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { DirectionBadge, EmptyState, Money, Panel, PanelBody, PanelHeader, RValue } from "@/components/ui";
+import { DisciplineBar } from "@/components/discipline/discipline";
 import { dayLabel } from "@/components/journal/date-utils";
+import { disciplineTone } from "@/lib/playbook-stats";
 import { formatInZone } from "@/lib/metrics/formatters";
 import type { TradeDayGroup } from "@/lib/queries/trades";
 import { ShotCell, ShotGallery, ShotPlaceholder } from "./trade-shots";
@@ -26,6 +28,7 @@ export async function TradeDays({
   timezone: string;
 }) {
   const t = await getTranslations("trades");
+  const tD = await getTranslations("discipline");
   if (days.length === 0) {
     // A page past the last day, or filters that match only cancelled orders
     // (which belong to no day).
@@ -68,6 +71,22 @@ export async function TradeDays({
                     <ShotCell tradeId={trade.id} count={trade.attachments.length} />
                   </div>
                 </div>
+
+                {/* Just above the screenshot, so the chart and whether the
+                    entry kept the rules are read together. */}
+                {trade.discipline ? (
+                  <DisciplineBar
+                    filled={trade.discipline.score}
+                    total={100}
+                    tone={disciplineTone(trade.discipline)}
+                    text={tD("score", {
+                      score: String(trade.discipline.score),
+                      lost: trade.discipline.lostPoints,
+                      unanswered: trade.discipline.unanswered,
+                    })}
+                    className="w-24"
+                  />
+                ) : null}
 
                 {trade.attachments.length > 0 ? (
                   <ShotGallery attachments={trade.attachments} />

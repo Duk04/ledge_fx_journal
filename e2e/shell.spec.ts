@@ -6,15 +6,16 @@ test("Ctrl/⌘+K opens the command palette and Enter goes there", async ({ page 
   await page.keyboard.press("ControlOrMeta+k");
   const search = page.getByRole("combobox", { name: "Search pages and actions" });
   await expect(search).toBeFocused();
-  await search.fill("playb");
+  await search.fill("discip");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/playbooks");
 });
 
-test("the rail shows the daily three and keeps the rest under More tools", async ({ page }) => {
+test("the rail shows the daily four and keeps the rest under More tools", async ({ page }) => {
   await signIn(page);
   const rail = page.getByRole("navigation", { name: "Main" });
   await expect(rail.getByRole("link", { name: "Import", exact: true })).toBeVisible();
+  await expect(rail.getByRole("link", { name: "Discipline", exact: true })).toBeVisible();
   await expect(rail.getByRole("link", { name: "Analytics" })).toBeHidden();
 
   const more = rail.getByRole("button", { name: "More tools" });

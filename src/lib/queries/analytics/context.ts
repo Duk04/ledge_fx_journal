@@ -89,6 +89,10 @@ export const fetchAccountData = cache(async (userId: string, accountId: string) 
         maePrice: true,
         mfePrice: true,
         tradeTags: { select: { tag: { select: { id: true, name: true, kind: true } } } },
+        // For the discipline panel's average score: rule ids and points
+        // only, the panel never shows the rules' text.
+        playbook: { select: { rules: { select: { id: true, points: true } } } },
+        ruleChecks: { select: { ruleId: true, followed: true } },
       },
       orderBy: { openedAt: "asc" },
     }),
