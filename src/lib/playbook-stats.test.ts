@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { Decimal } from "decimal.js";
-import { diffRules, playbookStats, type PlaybookTrade } from "./playbook-stats";
+import {
+  diffRules,
+  disciplineTone,
+  playbookStats,
+  pooledCompliance,
+  tradeDiscipline,
+  type PlaybookTrade,
+} from "./playbook-stats";
 
 const row = (pnl: number) => ({
   netPnl: new Decimal(pnl),
@@ -80,5 +87,53 @@ describe("diffRules", () => {
     ]);
     expect(d.create).toEqual([{ text: "Clean retest", sortOrder: 2 }]);
     expect(d.remove).toEqual(["3"]);
+  });
+});
+
+describe("discipline bar inputs", () => {
+  it("counts followed and broke out of all the strategy's rules", () => {
+    expect(
+      tradeDiscipline(
+        ["a", "b", "c"],
+        [
+          { ruleId: "a", followed: true },
+          { ruleId: "b", followed: false },
+        ],
+      ),
+    ).toEqual({ total: 3, followed: 1, broke: 1 });
+  });
+
+  it("ignores checks for rules not in the list", () => {
+    expect(
+      tradeDiscipline(
+        ["a"],
+        [
+          { ruleId: "a", followed: true },
+          { ruleId: "gone", followed: false },
+        ],
+      ),
+    ).toEqual({ total: 1, followed: 1, broke: 0 });
+  });
+
+  it("returns null for a strategy with no rules", () => {
+    expect(tradeDiscipline([], [])).toBeNull();
+  });
+
+  it("tones: all followed is profit, any broke is warn, unanswered is not broken", () => {
+    expect(disciplineTone({ total: 3, followed: 3, broke: 0 })).toBe("profit");
+    expect(disciplineTone({ total: 3, followed: 2, broke: 1 })).toBe("warn");
+    expect(disciplineTone({ total: 3, followed: 2, broke: 0 })).toBe("neutral");
+    expect(disciplineTone({ total: 0, followed: 0, broke: 0 })).toBe("neutral");
+  });
+
+  it("pooledCompliance skips parts with nothing answered", () => {
+    expect(
+      pooledCompliance([
+        { answered: 4, followed: 3 },
+        { answered: 0, followed: 0 },
+        { answered: 2, followed: 2 },
+      ]),
+    ).toEqual({ answered: 6, followed: 5, rate: 5 / 6 });
+    expect(pooledCompliance([])).toEqual({ answered: 0, followed: 0, rate: null });
   });
 });

@@ -11,6 +11,10 @@
  *  - a trade is "by the book" when every rule of its playbook was answered
  *    and all were followed; "broke a rule" when any answer is no. A trade
  *    with unanswered rules and no "no" is in neither group.
+ *  - the discipline bar (components/discipline) measures one trade against
+ *    ALL of its strategy's rules, not just the answered ones: an unanswered
+ *    rule is drawn as empty track, so "3/5" reads as "two not ticked yet"
+ *    without ever being painted as broken.
  */
 import { summarize } from "@/lib/metrics";
 import type { Summary, TradeRow } from "@/lib/metrics/types";
@@ -60,6 +64,71 @@ export function playbookStats(ruleIds: readonly string[], trades: readonly Playb
     compliance: answered ? followed / answered : null,
     rules: [...perRule.values()],
   };
+}
+
+export interface TradeDiscipline {
+  /** Rules the trade's strategy has — the length of the bar. */
+  total: number;
+  followed: number;
+  broke: number;
+}
+
+export type DisciplineTone = "profit" | "warn" | "neutral";
+
+/**
+ * One trade's checklist as counts. Checks for rules the strategy no longer
+ * has are ignored: a reworded rule is a new rule (see `diffRules`), and an
+ * answer to the old wording says nothing about the new one. Null when the
+ * strategy has no rules — there is nothing to measure, and "0/0" would read
+ * as a result.
+ */
+export function tradeDiscipline(
+  ruleIds: readonly string[],
+  checks: readonly { ruleId: string; followed: boolean }[],
+): TradeDiscipline | null {
+  if (ruleIds.length === 0) return null;
+  const ruleSet = new Set(ruleIds);
+  let followed = 0;
+  let broke = 0;
+  for (const c of checks) {
+    if (!ruleSet.has(c.ruleId)) continue;
+    if (c.followed) followed++;
+    else broke++;
+  }
+  return { total: ruleIds.length, followed, broke };
+}
+
+/**
+ * Any broken rule is a warning even if the rest were followed — one broken
+ * rule is what makes an entry undisciplined. Only a full, all-followed
+ * checklist earns the profit colour; a partly answered one with nothing
+ * broken stays neutral, because "not ticked yet" is not a verdict.
+ */
+export function disciplineTone(d: TradeDiscipline): DisciplineTone {
+  if (d.total === 0) return "neutral";
+  if (d.broke > 0) return "warn";
+  if (d.followed === d.total) return "profit";
+  return "neutral";
+}
+
+/**
+ * Compliance over many trades or rules: followed answers / all answers,
+ * summed before dividing, so a trade with one rule weighs no more than one
+ * answer. Parts with nothing answered add nothing — an unticked checklist
+ * must not drag the rate down.
+ */
+export function pooledCompliance(parts: readonly { answered: number; followed: number }[]): {
+  answered: number;
+  followed: number;
+  rate: number | null;
+} {
+  let answered = 0;
+  let followed = 0;
+  for (const p of parts) {
+    answered += p.answered;
+    followed += p.followed;
+  }
+  return { answered, followed, rate: answered ? followed / answered : null };
 }
 
 /**
