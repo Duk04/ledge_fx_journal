@@ -52,6 +52,6 @@ describe("NAV_GROUPS", () => {
   });
 
   it("gives the phone tab bar the always-visible items", () => {
-    expect(MOBILE_NAV.map((i) => i.href)).toEqual(["/", "/trades", "/trades/import"]);
+    expect(MOBILE_NAV.map((i) => i.href)).toEqual(["/", "/trades", "/trades/import", "/playbooks"]);
   });
 });

@@ -6,7 +6,7 @@
     "trades": "Trades",
     "positionSize": "Position size",
     "analytics": "Analytics",
-    "playbooks": "Playbooks",
+    "discipline": "Discipline",
     "simulate": "Simulate",
     "journal": "Journal",
     "backtest": "Backtest",
@@ -469,13 +469,13 @@
         "removeFailed": "Couldn't remove that fill"
       },
       "checklist": {
-        "title": "Playbook",
-        "noPlaybooks": "No playbooks yet. <link>Write one</link> to check trades against its rules.",
-        "selectLabel": "Playbook",
-        "none": "No playbook",
+        "title": "Strategy checklist",
+        "noPlaybooks": "No strategies yet. <link>Write one</link> to check trades against its rules.",
+        "selectLabel": "Strategy",
+        "none": "No strategy",
         "followed": "Followed",
         "broke": "Broke",
-        "noRules": "This playbook has no rules written down yet.",
+        "noRules": "This strategy has no rules written down yet.",
         "saveFailed": "Couldn't save that"
       },
       "excursion": {
@@ -694,13 +694,13 @@
       "status": "Status",
       "exitPrice": "Exit price",
       "closedAt": "Closed at",
-      "playbook": "Playbook",
+      "playbook": "Strategy",
       "noPlaybook": "None",
       "playbookHint": "The setup this trade was. Check its rules on the trade page.",
       "tags": "Tags",
       "noTags": "No tags yet.",
       "advancedTitle": "Details",
-      "advancedSubtitle": "Optional — playbook, tags, costs, mindset",
+      "advancedSubtitle": "Optional — strategy, tags, costs, mindset",
       "mae": "Worst price (MAE)",
       "maeHint": "The furthest price went against you while open.",
       "mfe": "Best price (MFE)",
@@ -826,10 +826,10 @@
     }
   },
   "playbooks": {
-    "title": "Playbooks",
-    "hint": "Your setups and their rules — results from {account}",
-    "newPlaybook": "New playbook",
-    "emptyTitle": "No playbooks yet",
+    "title": "Discipline",
+    "hint": "Your strategies, the rules you check each trade against, and how often you keep them — results from {account}",
+    "newPlaybook": "New strategy",
+    "emptyTitle": "No strategies yet",
     "emptyDescription": "Write down a setup you trade and the rules that make a trade one of them. Then check each trade against it, and see whether following the rules actually pays.",
     "card": {
       "updateFailed": "Couldn't update it",
@@ -837,8 +837,6 @@
       "groupByTheBook": "By the book",
       "groupBrokeARule": "Broke a rule",
       "archived": "archived",
-      "noChecklists": "no checklists yet",
-      "compliance": "{pct} of rules followed",
       "edit": "Edit",
       "restore": "Restore",
       "archive": "Archive",
@@ -853,10 +851,10 @@
     },
     "dialog": {
       "saveFailed": "Couldn't save",
-      "saved": "Playbook saved",
-      "created": "Playbook created",
-      "editTitle": "Edit playbook",
-      "newTitle": "New playbook",
+      "saved": "Strategy saved",
+      "created": "Strategy created",
+      "editTitle": "Edit strategy",
+      "newTitle": "New strategy",
       "name": "Name",
       "namePlaceholder": "London breakout",
       "description": "Description",
@@ -1446,7 +1444,7 @@
     "notAnRTrade": "This trade was logged with prices — close it with an exit price.",
     "unknownSymbolShort": "Unknown symbol.",
     "tagsNotFound": "One or more tags could not be found.",
-    "playbookNotFound": "That playbook was not found.",
+    "playbookNotFound": "That strategy was not found.",
     "onlyOpenCanClose": "Only an open trade can be closed.",
     "closeBeforeOpen": "Close time cannot be before the open time.",
     "onlyLotsOpen": "Only {lots} lots are still open.",
@@ -1463,9 +1461,9 @@
     "excursionNoCandles": "No M1 candles for {symbol} cover this trade. Import them under Backtest → Data, or enter the prices by hand when editing.",
     "attachmentNotFound": "Attachment not found.",
     "missingAttachmentId": "Missing attachment id.",
-    "duplicatePlaybook": "You already have a playbook with that name.",
-    "pickPlaybookFirst": "Pick a playbook for this trade first.",
-    "ruleNotInPlaybook": "That rule isn't part of this trade's playbook.",
+    "duplicatePlaybook": "You already have a strategy with that name.",
+    "pickPlaybookFirst": "Pick a strategy for this trade first.",
+    "ruleNotInPlaybook": "That rule isn't part of this trade's strategy.",
     "accountNotFound": "That account was not found.",
     "accountHasTrades": "This account still has {count, plural, one {# trade} other {# trades}} — archive it instead, or delete its trades first.",
     "invalidDate": "Invalid date.",
@@ -1560,7 +1558,7 @@
     "conversionPositive": "Conversion rate must be greater than 0",
     "notesTooLong": "Notes must be 4000 characters or fewer",
     "invalidTagId": "Invalid tag id",
-    "invalidPlaybookId": "Invalid playbook id",
+    "invalidPlaybookId": "Invalid strategy id",
     "unknownSymbol": "Unknown symbol \"{symbol}\" — pick one from the instrument list.",
     "exitRequiredToClose": "Exit price is required to close a trade.",
     "closedRequiredToClose": "Close date/time is required to close a trade.",
@@ -2082,6 +2080,8 @@
     "settings": "Notification settings"
   },
   "discipline": {
-    "followed": "{followed}/{total} followed"
+    "followed": "{followed}/{total} followed",
+    "overall": "All strategies",
+    "noAnswers": "no answers yet"
   }
 }

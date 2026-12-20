@@ -1,5 +1,4 @@
 import {
-  BookMarked,
   BookOpen,
   Calculator,
   ChartLine,
@@ -7,6 +6,7 @@ import {
   FileUp,
   FlaskConical,
   Gauge,
+  ListChecks,
   Settings,
   Table2,
   Wallet,
@@ -16,13 +16,17 @@ import {
  * `label`s are message keys under `nav` (messages/*.json), translated where
  * they render.
  *
- * Three things are always in sight, because they are the whole daily loop:
- * see how the account is doing, look at the trades, bring new ones in.
- * Everything else — the reports, the written journal, playbooks, what-ifs,
- * backtesting, the sizing calculator — is in `more`, a group the shell draws
- * collapsed (`collapsible`). Nothing was removed: ten equal destinations read
- * as ten things to learn before logging a trade, and that is what kept the
- * journal from being used. The command palette still lists every item.
+ * Four things are always in sight, because they are the whole daily loop:
+ * see how the account is doing, look at the trades, bring new ones in, and
+ * check them against your own rules. Discipline is the playbooks page
+ * under the owner's own word for it (docs/PLAYBOOKS.md); it moved up out of
+ * `more` because ticking a trade's checklist is part of reviewing it, not an
+ * occasional report. Everything else — the reports, the written journal,
+ * what-ifs, backtesting, the sizing calculator — is in `more`, a group the
+ * shell draws collapsed (`collapsible`). Nothing was removed: ten equal
+ * destinations read as ten things to learn before logging a trade, and that
+ * is what kept the journal from being used. The command palette still lists
+ * every item.
  */
 export const NAV_GROUPS = [
   {
@@ -32,6 +36,7 @@ export const NAV_GROUPS = [
       { href: "/", label: "overview", icon: Gauge },
       { href: "/trades", label: "trades", icon: Table2 },
       { href: "/trades/import", label: "import", icon: FileUp },
+      { href: "/playbooks", label: "discipline", icon: ListChecks },
     ],
   },
   {
@@ -40,7 +45,6 @@ export const NAV_GROUPS = [
     items: [
       { href: "/analytics", label: "analytics", icon: ChartLine },
       { href: "/journal", label: "journal", icon: BookOpen },
-      { href: "/playbooks", label: "playbooks", icon: BookMarked },
       { href: "/simulate", label: "simulate", icon: Dices },
       { href: "/backtest", label: "backtest", icon: FlaskConical },
       { href: "/calculator", label: "positionSize", icon: Calculator },

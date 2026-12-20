@@ -27,9 +27,11 @@ import {
   Th,
   useToast,
 } from "@/components/ui";
+import { DisciplineBar } from "@/components/discipline/discipline";
 import { cn } from "@/lib/cn";
 import { formatMoney, formatPercent, formatR } from "@/lib/metrics/formatters";
 import { createPlaybook, setPlaybookArchived, updatePlaybook } from "@/lib/actions/playbooks";
+import { disciplineTone, pooledCompliance } from "@/lib/playbook-stats";
 import type { PlaybookView } from "@/lib/queries/playbooks";
 
 export function PlaybooksView({ playbooks, currency }: { playbooks: PlaybookView[]; currency: string }) {
@@ -43,6 +45,8 @@ export function PlaybooksView({ playbooks, currency }: { playbooks: PlaybookView
           <Plus aria-hidden /> {t("newPlaybook")}
         </Button>
       </div>
+
+      <OverallDiscipline playbooks={playbooks} />
 
       {playbooks.length === 0 ? (
         <Panel>
@@ -58,6 +62,45 @@ export function PlaybooksView({ playbooks, currency }: { playbooks: PlaybookView
         <PlaybookDialog playbook={editing === "new" ? null : editing} onClose={() => setEditing(null)} />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * One bar over every answer given on the active strategies' checklists.
+ * Archived strategies are left out: they are the ones you stopped trading,
+ * and keeping their history in the headline would hide how you are doing
+ * now. Their trades still show their own bars in the trade list.
+ */
+function OverallDiscipline({ playbooks }: { playbooks: PlaybookView[] }) {
+  const t = useTranslations("discipline");
+  const active = playbooks.filter((p) => !p.isArchived);
+  if (active.length === 0) return null;
+  return (
+    <Panel>
+      <PanelHeader title={t("overall")} />
+      <PanelBody>
+        <ComplianceBar rules={active.flatMap((p) => p.rules)} className="w-48" />
+      </PanelBody>
+    </Panel>
+  );
+}
+
+/** A strategy's (or several strategies') pooled compliance as a bar: of all
+ * the answers given, how many were "followed". */
+function ComplianceBar({ rules, className }: { rules: PlaybookView["rules"]; className?: string }) {
+  const t = useTranslations("discipline");
+  const { answered, followed } = pooledCompliance(rules);
+  if (answered === 0) {
+    return <DisciplineBar filled={0} total={0} tone="neutral" text={t("noAnswers")} className={className} />;
+  }
+  return (
+    <DisciplineBar
+      filled={followed}
+      total={answered}
+      tone={disciplineTone({ total: answered, followed, broke: answered - followed })}
+      text={t("followed", { followed: String(followed), total: String(answered) })}
+      className={className}
+    />
   );
 }
 
@@ -93,13 +136,7 @@ function PlaybookCard({
     <Panel className={cn(p.isArchived && "opacity-70")}>
       <PanelHeader
         title={p.name}
-        caption={
-          p.isArchived
-            ? t("archived")
-            : p.compliance === null
-              ? t("noChecklists")
-              : t("compliance", { pct: pct(p.compliance) })
-        }
+        caption={p.isArchived ? t("archived") : undefined}
         actions={
           <>
             <Button variant="ghost" size="sm" onClick={onEdit}>
@@ -114,6 +151,7 @@ function PlaybookCard({
       />
       <div className="grid lg:grid-cols-2">
         <PanelBody className="flex flex-col gap-2">
+          {p.rules.length ? <ComplianceBar rules={p.rules} className="w-32" /> : null}
           {p.description ? <p className="text-sm text-ink-2">{p.description}</p> : null}
           {p.rules.length ? (
             <ol className="flex flex-col gap-1.5">
