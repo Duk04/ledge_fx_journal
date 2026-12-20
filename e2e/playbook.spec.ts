@@ -58,4 +58,14 @@ test("write a strategy, take a trade as it, check its rules, see it on a chart",
   await page.reload();
   await expect(page.getByRole("heading", { name: "Chart" })).toBeVisible();
   await expect(page.getByRole("img", { name: /Price chart around the trade/ })).toBeVisible();
+
+  // Deleting asks first, and leaves the trade in place without a strategy.
+  await page.goto("/playbooks");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete “London breakout”?" });
+  await confirm.getByRole("button", { name: "Delete strategy" }).click();
+  await expect(page.getByRole("heading", { name: "London breakout" })).toBeHidden();
+  await page.goBack();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Chart" })).toBeVisible();
 });

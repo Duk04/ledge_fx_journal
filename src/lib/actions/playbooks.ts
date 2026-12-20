@@ -113,6 +113,20 @@ export async function setPlaybookArchived(id: string, archived: boolean): Promis
   return ok();
 }
 
+/**
+ * Delete a strategy for good. Its rules go with it and, through the
+ * cascade, every trade's answers to them; the trades themselves stay, with
+ * no strategy (Trade.playbookId is SET NULL). Archive is the undoable
+ * option, so the UI asks before calling this.
+ */
+export async function deletePlaybook(id: string): Promise<ActionResult> {
+  const user = await requireUser();
+  const deleted = await prisma.playbook.deleteMany({ where: { id, userId: user.id } });
+  if (deleted.count === 0) return failT("playbookNotFound");
+  revalidate();
+  return ok();
+}
+
 /** Attach a trade to a playbook (or detach with null). Checks against rules
  * of a different playbook no longer apply and are removed. */
 export async function setTradePlaybook(

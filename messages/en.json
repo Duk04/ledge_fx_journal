@@ -847,7 +847,14 @@
       "winRate": "Win rate",
       "expectancy": "Expectancy",
       "rulesPay": "Following the rules pays",
-      "rulesNotPaying": "Following the rules isn’t paying — revisit them"
+      "rulesNotPaying": "Following the rules isn’t paying — revisit them",
+      "delete": "Delete",
+      "deleteTitle": "Delete “{name}”?",
+      "deleteBody": "Its rules and every trade’s answers to them are deleted for good. The trades themselves stay, with no strategy. To keep the history, archive it instead.",
+      "deleteConfirm": "Delete strategy",
+      "deleteFailed": "Couldn’t delete that",
+      "deleted": "“{name}” deleted",
+      "cancel": "Cancel"
     },
     "dialog": {
       "saveFailed": "Couldn't save",

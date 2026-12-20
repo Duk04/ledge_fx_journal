@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Archive, ArchiveRestore, Pencil, Plus, X } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -30,7 +30,7 @@ import {
 import { DisciplineBar } from "@/components/discipline/discipline";
 import { cn } from "@/lib/cn";
 import { formatMoney, formatPercent, formatR } from "@/lib/metrics/formatters";
-import { createPlaybook, setPlaybookArchived, updatePlaybook } from "@/lib/actions/playbooks";
+import { createPlaybook, deletePlaybook, setPlaybookArchived, updatePlaybook } from "@/lib/actions/playbooks";
 import type { PlaybookView } from "@/lib/queries/playbooks";
 
 export function PlaybooksView({ playbooks, currency }: { playbooks: PlaybookView[]; currency: string }) {
@@ -128,6 +128,8 @@ function PlaybookCard({
   const pct = (n: number | null) => (n === null ? "—" : formatPercent(n));
   const r = (n: number | null) => (n === null ? "—" : formatR(n));
 
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
   async function toggleArchive() {
     const res = await setPlaybookArchived(p.id, !p.isArchived);
     if (!res.ok) toast({ title: t("updateFailed"), description: res.formError, tone: "loss" });
@@ -153,6 +155,9 @@ function PlaybookCard({
             <Button variant="ghost" size="sm" onClick={toggleArchive}>
               {p.isArchived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
               {p.isArchived ? t("restore") : t("archive")}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}>
+              <Trash2 aria-hidden /> {t("delete")}
             </Button>
           </>
         }
@@ -222,7 +227,52 @@ function PlaybookCard({
           ) : null}
         </div>
       </div>
+      {confirmDelete ? <DeleteDialog playbook={p} onClose={() => setConfirmDelete(false)} /> : null}
     </Panel>
+  );
+}
+
+/**
+ * Asks before deleting, and says what goes: the rules and every trade's
+ * answers to them. The trades stay. Archive is offered as the way to keep
+ * the history, because delete cannot be undone.
+ */
+function DeleteDialog({ playbook, onClose }: { playbook: PlaybookView; onClose: () => void }) {
+  const t = useTranslations("playbooks.card");
+  const router = useRouter();
+  const { toast } = useToast();
+  const [pending, setPending] = React.useState(false);
+
+  async function confirm() {
+    setPending(true);
+    const res = await deletePlaybook(playbook.id);
+    setPending(false);
+    if (!res.ok) {
+      toast({ title: t("deleteFailed"), description: res.formError, tone: "loss" });
+      return;
+    }
+    toast({ title: t("deleted", { name: playbook.name }) });
+    onClose();
+    router.refresh();
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader title={t("deleteTitle", { name: playbook.name })} />
+        <DialogBody>
+          <p className="text-sm text-ink-2">{t("deleteBody")}</p>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button type="button" variant="danger" disabled={pending} onClick={confirm}>
+            <Trash2 aria-hidden /> {t("deleteConfirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -9,7 +9,7 @@ import { listPlaybooks } from "@/lib/queries/playbooks";
 import { buildFormData, defaultFormValues } from "@/components/trades/trade-form-values";
 import { signInAs } from "../../../test/db/auth";
 import { createAccount, createUser, ensureInstruments } from "../../../test/db/factories";
-import { createPlaybook, setRuleCheck, setTradePlaybook, updatePlaybook } from "./playbooks";
+import { createPlaybook, deletePlaybook, setRuleCheck, setTradePlaybook, updatePlaybook } from "./playbooks";
 import { createTrade } from "./trades";
 
 async function setup() {
@@ -156,6 +156,27 @@ describe("playbooks", () => {
       ),
     );
     expect(created.ok).toBe(false);
+  });
+
+  it("deleting a strategy removes its rules and answers but keeps its trades", async () => {
+    const { account, playbookId } = await setup();
+    const t = await trade(account.id, "1.1020", playbookId);
+    const [rule] = await prisma.playbookRule.findMany({ where: { playbookId } });
+    await setRuleCheck(account.id, t, rule.id, true);
+
+    expect(await deletePlaybook(playbookId)).toMatchObject({ ok: true });
+    expect(await prisma.playbook.count({ where: { id: playbookId } })).toBe(0);
+    expect(await prisma.playbookRule.count({ where: { playbookId } })).toBe(0);
+    expect(await prisma.tradeRuleCheck.count({ where: { tradeId: t } })).toBe(0);
+    expect(await prisma.trade.findUniqueOrThrow({ where: { id: t } })).toMatchObject({ playbookId: null });
+  });
+
+  it("refuses to delete another user's strategy", async () => {
+    const { playbookId } = await setup();
+    const stranger = await createUser();
+    signInAs(stranger.id);
+    expect(await deletePlaybook(playbookId)).toMatchObject({ ok: false });
+    expect(await prisma.playbook.count({ where: { id: playbookId } })).toBe(1);
   });
 
   it("names are unique per user", async () => {

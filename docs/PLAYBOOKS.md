@@ -85,6 +85,14 @@ honest reading, since past answers were to the old wording.
 Changing a trade's playbook deletes its answers: they were answers to the
 other playbook's rules.
 
+## Archiving and deleting
+
+Archive hides a strategy from pickers and from the overall bar but keeps
+everything; it is undone with Restore. Delete (`deletePlaybook`, behind a
+confirmation) removes the strategy, its rules and every trade's answers to
+them for good. The trades stay, with no strategy (`Trade.playbookId` is
+`SET NULL`).
+
 ## Ownership
 
 Every playbook query is scoped by `userId`. A trade is reached through an
