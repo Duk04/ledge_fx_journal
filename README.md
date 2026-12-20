@@ -22,19 +22,20 @@ target, size, screenshots, tags, mood — and let the app do the arithmetic
   day win rates, profit factor, the daily balance, best and worst days and
   trades, how long winners and losers are held, a month calendar with weekly
   totals, and the latest trades, laid out like a prop-firm dashboard. The
-  equity curve, drawdown and discipline stats (plan-followed rate, trades
-  with no stop, average emotion) are a tab in Analytics.
-- **Three things in the navigation** — Overview, Trades, Import. Every other
-  tool is under "More tools" in the rail, and in the ⌘K palette.
+  equity curve, drawdown and discipline stats (plan-followed rate, average
+  discipline score, trades with no stop, average emotion) are a tab in
+  Analytics.
+- **Four things in the navigation** — Overview, Trades, Import, Discipline.
+  Every other tool is under "More tools" in the rail, and in the ⌘K palette.
 - **Prop-firm challenges** — daily loss limit, static or trailing max
   drawdown, profit target and minimum trading days per account, tracked on
   the dashboard. See `docs/ANALYTICS.md`.
 - **Periods and exit efficiency** — month-by-month P&L, the selected range
   against the one before it, and MAE/MFE in R (entered, or measured from M1
   candles).
-- **Playbooks** — your setups as named rule lists; tick each trade against
-  its rules and see whether trades taken by the book actually do better.
-  See `docs/PLAYBOOKS.md`.
+- **Discipline** — your strategies as checklists whose rules carry points;
+  tick each trade against them for a score out of 100, and see whether
+  trades taken by the book actually do better. See `docs/PLAYBOOKS.md`.
 - **Trade charts** — the candles around a trade with every fill marked and
   the stop and target drawn, whenever bars for the symbol are imported.
 - **Simulate** — replay your own trades under a different rule (cap losses,

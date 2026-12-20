@@ -100,7 +100,7 @@ R_MULTIPLE`). The trader enters:
 
 What the form shows without being asked: symbol, direction, opened at, risk
 and planned R:R, status (and, when closed, the outcome, result and close
-time), a note, and the screenshot drop zone. Playbook, tags, costs and the
+time), a note, and the screenshot drop zone. Strategy, tags, costs and the
 discipline fields are under a collapsed **Details** panel, which opens by
 itself when one of its fields has an error. The dates stay in sight on
 purpose: every duration figure on the Overview comes from them, and a trade
