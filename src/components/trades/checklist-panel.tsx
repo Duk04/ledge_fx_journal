@@ -27,7 +27,7 @@ const NONE = "__none__";
 /**
  * Which setup this trade was, and whether it followed that setup's rules.
  * Unanswered is its own state — "didn't record" is not "didn't follow" — and
- * the header's discipline bar shows it as empty track, not as broken.
+ * the score above the rules deducts nothing for it, only says how many.
  */
 export function ChecklistPanel({
   accountId,
@@ -62,20 +62,19 @@ export function ChecklistPanel({
 
   return (
     <Panel>
-      <PanelHeader
-        title={t("title")}
-        actions={
-          d ? (
-            <DisciplineBar
-              filled={d.score}
-              total={100}
-              tone={disciplineTone(d)}
-              text={tD("score", { score: String(d.score), lost: d.lostPoints, unanswered: d.unanswered })}
-            />
-          ) : undefined
-        }
-      />
+      <PanelHeader title={t("title")} />
       <PanelBody className="flex flex-col gap-3">
+        {/* In the body, not the header: the score's text ("70 pts · −30
+            broke · 1 not checked") is long enough to squeeze the title. */}
+        {d ? (
+          <DisciplineBar
+            filled={d.score}
+            total={100}
+            tone={disciplineTone(d)}
+            text={tD("score", { score: String(d.score), lost: d.lostPoints, unanswered: d.unanswered })}
+            className="w-24"
+          />
+        ) : null}
         {options.length === 0 && !playbook ? (
           <p className="text-xs text-ink-3">
             {t.rich("noPlaybooks", {
